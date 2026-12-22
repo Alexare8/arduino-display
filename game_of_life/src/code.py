@@ -29,7 +29,7 @@ ALIVE_COLOR = 0xFFFFFF
 DEAD_COLOR = 0x000000
 
 GRID_WRAP = False
-HOLD_TIME = 0
+HOLD_TIME = 1 / 2  # in seconds, 60 FPS
 
 # Neighbor Index Adjustments
 NEIGHBOR_OFFSETS = [
@@ -208,6 +208,8 @@ cells = make_tileGrid_cells()
 root_group = displayio.Group()
 root_group.append(cells)
 display.root_group = root_group
+display.auto_refresh = False
+display.refresh()
 
 touch_state = False
 propogate = False
@@ -231,12 +233,13 @@ while True:
             touch_state = False
         elif touchscreen.touched and not touch_state:
             touch_cell()
+            display.refresh()
             touch_state = True
     # OR Simulate
     else:
         if time.monotonic() > next_update:
             next_update = time.monotonic() + HOLD_TIME
             time_step()
-        # break
+            display.refresh()
 
 print("Switching to REPL")
