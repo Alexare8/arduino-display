@@ -4,6 +4,9 @@ Wiggle around an image of a face.
 Tests loading bitmaps and manipulating them.
 """
 
+import os
+import time
+
 import adafruit_ili9341
 import adafruit_tsc2007
 import board
@@ -52,34 +55,70 @@ def normalize_touch(x: int, y: int) -> tuple[int, int]:
     return (x, y)
 
 
-class State:
-    def __init__(self, name: str, file: str):
-        self.name: str = name
-        self.bmp: displayio.OnDiskBitmap = displayio.OnDiskBitmap(file)
+class StateMachine:
+    def __init__(self, state_dir: str, initial_state: str, frame: displayio.Group) -> None:
+        self.expressions: dict[str, str]= {}
+        for filename in os.listdir(state_dir):
+            name = filename.strip(".bmp")
+            self.expressions[name] = f"{state_dir}/{filename}"
+        self.parent: displayio.Group = frame
+        self.image: displayio.OnDiskBitmap
+        self.tilegrid: displayio.TileGrid
+        self.state: str
+        self.last_transition: float
+        self.set_state(initial_state)
+
+    def set_state(self, name: str) -> None:
+        self.state = name
+        self.image = displayio.OnDiskBitmap(self.expressions[name])
+        self.tilegrid = displayio.TileGrid(self.image, pixel_shader=self.image.pixel_shader)
+        if len(self.parent) == 0:
+            self.parent.append(self.tilegrid)
+        else:
+            self.parent[0] = self.tilegrid
+        self.last_transition = time.monotonic()
+
 
 # Main
 root_group = displayio.Group()
-display.root_group = root_group
-states = [
-    State("neutral", "neutral.bmp"),
-    State("up", "up.bmp"),
-    State("left", "left.bmp"),
-    State("down", "down.bmp"),
-    State("right", "right.bmp"),
-    State("surprise", "surprise.bmp"),
-    State("wink", "wink.bmp"),
-]
-active_state = 0
-frame = displayio.TileGrid(states[active_state].bmp, pixel_shader=states[active_state].bmp.pixel_shader)
+frame = displayio.Group()
 root_group.append(frame)
+display.root_group = root_group
+state_machine = StateMachine("expressions", "neutral", frame)
+button_held = False
 
 while True:
     # Poll Inputs
+    new_button_press = False
+    new_button_release = False
     if button.value and button_held:
         button_held = False
+        new_button_release = True
     elif not button.value and not button_held:
-        button_held = True
-        active_state = (active_state + 1) % len(states)
-        frame.bitmap = states[active_state].bmp
-        frame.pixel_shader = states[active_state].bmp.pixel_shader
     # Remember, button.value is True when at rest, and False when pressed.
+        button_held = time.monotonic()
+        new_button_press = True
+
+    # Update State
+    if state_machine.state == "neutral":
+        if new_button_press:
+            state_machine.set_state("surprise")
+            print("neutral -> surprise")
+        if button_held and time.monotonic() > button_held + 10:
+            state_machine.set_state("angry")
+            print("neutral -> angry")
+    if state_machine.state == "wink":
+        if time.monotonic() > state_machine.last_transition + 0.5:
+            state_machine.set_state("neutral")
+            print("wink -> neutral")
+    if state_machine.state == "surprise":
+        if new_button_release:
+            state_machine.set_state("neutral")
+            print("surprise -> neutral")
+        elif time.monotonic() > state_machine.last_transition + 5:
+            state_machine.set_state("wink")
+            print("surprise -> wink")
+    if state_machine.state == "angry":
+        if not button_held and time.monotonic() > state_machine.last_transition + 5:
+            state_machine.set_state("neutral")
+            print("angry -> neutral")
