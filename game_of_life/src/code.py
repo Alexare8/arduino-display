@@ -109,6 +109,7 @@ def get_neighbors(num_cells: int) -> dict[int, list[int]]:
     """Construct a dict pairing each index with it's list of neighbors"""
     neighbor_dict = {}
     for index in range(num_cells):
+        neighbors: set[int] = set()
         # Remove out-of-bounds neighbors if GRID_WRAP is false.
         if GRID_WRAP == False:
             neighbors = {
@@ -169,10 +170,9 @@ def get_neighbors(num_cells: int) -> dict[int, list[int]]:
 
 def time_step(grid_state: list[bool]) -> list[bool]:
     """Apply the game of life rules to the cell grid"""
-    new_state = []
+    new_state: list[bool] = []
     for cell in range(CELL_COUNT):
         alive_neighbors = sum(1 for neighbor in neighbors[cell] if grid_state[neighbor])
-        # print(f"Cell #{cell} has {alive_neighbors} alive neighbors")
         new_state.append(
             alive_neighbors == 3 or grid_state[cell] and alive_neighbors == 2
         )
@@ -180,7 +180,11 @@ def time_step(grid_state: list[bool]) -> list[bool]:
 
 
 def touch_cell():
-    touch_spot = normalize_touch(touchscreen.touch["x"], touchscreen.touch["y"])
+    touch: dict[str, int] = touchscreen.touch
+    # Discard touches with too little pressure
+    if touch["pressure"] < 100:
+        return
+    touch_spot = normalize_touch(touch["x"], touch["y"])
     cell_tuple = (touch_spot[0] // CELL_SIZE, touch_spot[1] // CELL_SIZE)
     cells[cell_tuple] = not cells[cell_tuple]
     index = cell_tuple[1] * COLUMNS + cell_tuple[0]
@@ -197,7 +201,7 @@ root_group = displayio.Group()
 root_group.append(cells)
 display.root_group = root_group
 display.auto_refresh = False
-display.refresh()
+_ = display.refresh()
 
 touch_state = False
 propogate = False
@@ -224,7 +228,7 @@ while True:
             touch_state = False
         elif touchscreen.touched and not touch_state:
             touch_cell()
-            display.refresh()
+            _ = display.refresh()
             touch_state = True
     # OR Simulate
     else:
@@ -241,10 +245,8 @@ while True:
                 update_max = update_duration
                 print(f"Longest Update: {update_max}")
             refresh_start_time = time.monotonic()
-            display.refresh(minimum_frames_per_second=0)
+            _ = display.refresh(minimum_frames_per_second=0)
             refresh_duration = time.monotonic() - refresh_start_time
             if refresh_duration > refresh_max:
                 refresh_max = refresh_duration
                 print(f"Longest Refresh: {refresh_max}")
-
-print("Switching to REPL")

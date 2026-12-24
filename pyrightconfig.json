@@ -1,0 +1,14 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "extraPaths": [
+    "src",
+    "/home/alexare/workspace/arduino/CircuitPython/typings/adafruit_lib",
+    "/home/alexare/workspace/arduino/CircuitPython/typings/community_lib"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    ".venv"
+  ],
+  "reportMissingModuleSource": "none"
+}
