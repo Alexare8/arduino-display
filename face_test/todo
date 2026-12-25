@@ -1,0 +1,8 @@
+Add more behaviors
+- Touch screen does something
+    - Follows touch point?
+
+Formalize state change "rules"
+- if in [states] and critera_1, change to new_state
+- once per loop, check each rules
+- How do we make sure there's only one rule that fits at a time?
